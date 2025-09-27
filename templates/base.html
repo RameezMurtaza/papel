@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Love Calculator{% endblock %}</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency=USD"></script>
+    <!-- Google Analytics goes here -->
+    {% if ga_measurement_id %}
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id={{ ga_measurement_id }}"
+    ></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "{{ ga_measurement_id }}");
+    </script>
+    {% endif %}
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav class="nav">
+      <a href="{{ url_for('main.home') }}" class="brand">Love Calculator</a>
+      <div class="spacer"></div>
+      {% if session.get('user_id') %}
+      <form action="{{ url_for('main.logout') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <!-- <button class="btn outline">Logout</button> -->
+      </form>
+      {% endif %}
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %} {% if
+    messages %}
+    <div class="flash-area">
+      {% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %} {% endwith %}
+
+    <!-- Page Content -->
+    <main class="container">{% block content %}{% endblock %}</main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>© 2025 Love Calculator</p>
+    </footer>
+
+    <!-- Copy Helper -->
+    <script>
+      function copyToClipboard() {
+        const input = document.getElementById("shareLink");
+        const status = document.getElementById("copy-status");
+
+        // Modern API
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard
+            .writeText(input.value)
+            .then(() => showCopied(status))
+            .catch(() => fallbackCopy(input, status));
+        } else {
+          fallbackCopy(input, status);
+        }
+      }
+
+      function fallbackCopy(input, status) {
+        input.select();
+        input.setSelectionRange(0, 99999); // iOS Safari fix
+        try {
+          document.execCommand("copy");
+          showCopied(status);
+        } catch (err) {
+          status.innerText = "❌ Failed to copy";
+          status.style.color = "red";
+        }
+      }
+
+      function showCopied(status) {
+        status.innerText = "✅ Copied!";
+        status.style.color = "green";
+        setTimeout(() => {
+          status.innerText = "";
+        }, 2000);
+      }
+    </script>
+  </body>
+</html>

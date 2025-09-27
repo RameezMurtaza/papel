@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Register • Love Prank{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Get your prank link</h1>
+  <p>Enter your name to generate your personal prank link. Share it with friends to see what they confess 😉</p>
+  <form action="{{ url_for('main.register') }}" method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <label for="name">Your Name</label>
+    <input type="text" id="name" name="name" minlength="2" maxlength="120" required placeholder="e.g., Rameez">
+    <button class="btn">Create my prank link</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %} {% block title %}Dashboard{% endblock %} {% block
+content %}
+
+<!-- Welcome / Link Sharing -->
+<section class="card center">
+  <h1>Welcome, {{ user.name }}</h1>
+  <p class="muted">Your unique prank link:</p>
+  <div class="link-row">
+    <input id="shareLink" type="text" value="{{ prank_link }}" readonly />
+    <button class="btn outline" onclick="copyToClipboard()">Copy</button>
+  </div>
+  <div id="copy-status" class="tiny muted"></div>
+</section>
+
+<!-- Submissions -->
+<section class="card">
+  <h2>Submissions</h2>
+
+  {% if subs %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Friend</th>
+          <th>Crush</th>
+          <th>%</th>
+          <th>When</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in subs %}
+        <tr>
+          <td>{{ loop.revindex }}</td>
+          <td>{{ s.friend_name }}</td>
+          <td>
+            {% if user.can_view_crush %} {{ s.crush_name }} {% else %}
+            <span style="filter: blur(5px)">{{ '*' * (s.crush_name|length) }}</span>
+            {% endif %}
+          </td>
+          <td>{{ s.percent }}%</td>
+          <td>{{ s.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Paypal Box -->
+
+  <div
+    id="paypal-box"
+    style="
+      margin-top: 20px;
+      padding: 50px;
+      border: 2px dashed #e0e0e0;
+      border-radius: 12px;
+      background: #fdfdfd;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    "
+  >
+    <p style="margin-bottom: 15px; font-weight: 500; color: #444">
+      Pay securely with
+    </p>
+    <div id="paypal-button-container"></div>
+    <p style="margin-top: 15px; font-size: 13px; color: #777">
+      🔒 Transactions are safe & encrypted
+    </p>
+  </div>
+
+  <!-- Unlock Form -->
+  <div
+    class="card center"
+    style="margin-top: 20px; background: #fafafa; border-style: dashed"
+  >
+    <h3>Need Help? Share Your Email & We’ll Contact You</h3>
+    <form
+      action="{{ url_for('main.unlock_crush') }}"
+      method="POST"
+      class="unlock-form"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="email" name="email" placeholder="Your email" required />
+      <button type="submit" class="btn">Unlock</button>
+    </form>
+    
+  </div>
+
+  
+
+  {% else %}
+  <p class="muted center">No submissions yet. Share your link 🚀</p>
+  {% endif %}
+</section>
+
+<script>
+  paypal
+    .Buttons({
+      style: {
+        layout: "vertical", // vertical | horizontal
+        color: "gold", // gold | blue | silver | white | black
+        shape: "pill", // rect | pill
+        label: "paypal", // checkout | pay | buynow | paypal
+        height: 45, // height in px (25–55)
+      },
+      createOrder: function (data, actions) {
+        return fetch("{{ url_for('payments.paypal_checkout') }}", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token() }}",
+          },
+        })
+          .then((res) => res.json())
+          .then((order) => order.id); // ✅ This will now be EC-XXX
+      },
+      onApprove: function (data, actions) {
+        return fetch("{{ url_for('payments.paypal_capture') }}", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token() }}",
+          },
+          body: JSON.stringify({ orderID: data.orderID }),
+        })
+          .then((res) => res.json())
+          .then((res) => {
+            if (res.status === "COMPLETED") {
+              alert("Payment successful! Reloading...");
+              window.location.reload();
+            } else {
+              alert("Payment failed. Please try again.");
+            }
+          });
+      },
+    })
+    .render("#paypal-button-container");
+</script>
+
+{% endblock %}
